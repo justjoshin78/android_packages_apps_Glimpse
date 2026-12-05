@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
+import org.lineageos.glimpse.datasources.MediaError
 import org.lineageos.glimpse.ext.applicationContext
 import org.lineageos.glimpse.ext.doubleTapToSeekEnabled
 import org.lineageos.glimpse.ext.doubleTapToSeekSeconds
@@ -40,6 +41,7 @@ import org.lineageos.glimpse.ext.rememberVideoPlaybackPositionEnabled
 import org.lineageos.glimpse.ext.removeVideoPlaybackPosition
 import org.lineageos.glimpse.ext.setVideoPlaybackPosition
 import org.lineageos.glimpse.models.AlbumType
+import org.lineageos.glimpse.models.Media
 import org.lineageos.glimpse.models.MediaType
 import org.lineageos.glimpse.models.MotionPhoto
 import org.lineageos.glimpse.models.RequestStatus
@@ -165,7 +167,23 @@ class LocalPlayerViewModel(
                     flowOf(RequestStatus.Success(it.medias))
                 }
 
-                is IntentsViewModel.ParsedIntent.ReviewIntent -> album
+                is IntentsViewModel.ParsedIntent.ReviewIntent -> it.initialMedia?.let { media ->
+                    // Camera apps may hand over media that is still pending, which the
+                    // album query doesn't return yet. Show it alone until it shows up.
+                    var seenInAlbum = false
+                    album.mapLatest { status ->
+                        if (status is RequestStatus.Success &&
+                            status.data.any { albumMedia -> albumMedia.uri == media.uri }
+                        ) {
+                            seenInAlbum = true
+                        }
+
+                        when {
+                            status is RequestStatus.Loading || seenInAlbum -> status
+                            else -> RequestStatus.Success<List<Media>, MediaError>(listOf(media))
+                        }
+                    }
+                } ?: album
 
                 is IntentsViewModel.ParsedIntent.SecureReviewIntent -> secureMedias
 
