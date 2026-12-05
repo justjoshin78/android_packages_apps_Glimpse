@@ -178,7 +178,8 @@ class IntentsViewModel(application: Application) : GlimpseViewModel(application)
 
                 Intent.ACTION_VIEW -> ParsedIntent.ViewIntent(mediaItems.filterIsInstance<Media>())
 
-                MediaStore.ACTION_REVIEW -> ParsedIntent.ReviewIntent(
+                MediaStore.ACTION_REVIEW,
+                ACTION_CAMERA_REVIEW -> ParsedIntent.ReviewIntent(
                     AlbumViewModel.AlbumRequest(
                         intent.extras?.getSerializable(
                             ViewActivity.EXTRA_ALBUM_TYPE, AlbumType::class
@@ -459,5 +460,11 @@ class IntentsViewModel(application: Application) : GlimpseViewModel(application)
 
     companion object {
         private val LOG_TAG = IntentsViewModel::class.simpleName!!
+
+        /**
+         * Legacy review action sent by AOSP Camera2 and OEM camera apps
+         * (e.g. Nothing Camera) when the capture thumbnail is tapped.
+         */
+        const val ACTION_CAMERA_REVIEW = "com.android.camera.action.REVIEW"
     }
 }
